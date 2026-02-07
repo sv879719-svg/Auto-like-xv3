@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>⚡ CYBER AUTO LIKE</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#020617;color:#e5e7eb;font-family:'Orbitron',monospace}
+canvas{position:fixed;top:0;left:0;z-index:-1}
+header{display:flex;gap:14px;align-items:center;padding:14px;background:#020617e6;border-bottom:1px solid #22c55e55}
+.menu{font-size:26px;cursor:pointer;color:#22c55e}
+.sidebar{position:fixed;top:0;left:-280px;width:280px;height:100%;background:#020617f2;padding:20px;transition:.3s;z-index:9}
+.sidebar.active{left:0}
+.sidebar button{width:100%;padding:14px;margin-bottom:10px;background:#020617;color:#22c55e;border:1px solid #22c55e55;border-radius:14px}
+.container{padding:24px;max-width:1200px;margin:auto}
+.card{background:#111827cc;border:1px solid #22c55e44;border-radius:18px;padding:22px;margin-bottom:22px}
+input,button{width:100%;padding:14px;margin-top:10px;border-radius:12px;border:none;font-family:'Orbitron'}
+input{background:#020617;color:#22c55e;border:1px solid #22c55e55}
+button{background:#22c55e;color:#000;font-weight:700;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin-top:14px}
+th,td{padding:12px;border-bottom:1px solid #22c55e33}
+th{color:#22c55e}
+pre{white-space:pre-wrap}
+.hidden{display:none}
+.badge{padding:4px 12px;border-radius:20px;font-size:12px;background:#22c55e;color:#000}
+</style>
+</head>
+
+<body>
+<canvas id="bg"></canvas>
+
+<div class="sidebar" id="sidebar">
+  <button onclick="page('dashboard')">📊 Dashboard</button>
+  <button onclick="page('results')">⚡ Auto User Result</button>
+</div>
+
+<header>
+  <div class="menu" onclick="sidebar.classList.toggle('active')">☰</div>
+  <h2>CYBER AUTO LIKE</h2>
+</header>
+
+<div class="container">
+
+<!-- LOGIN -->
+<div class="card" id="loginBox">
+  <h3>🔐 LOGIN</h3>
+  <input id="u" placeholder="USERNAME">
+  <input id="p" type="password" placeholder="PASSWORD">
+  <button onclick="login()">LOGIN</button>
+</div>
+
+<div id="app" class="hidden">
+
+<!-- ADMIN ACCESS -->
+<div class="card">
+  <h3>👑 ADMIN ACCESS</h3>
+  <input id="adminKey" placeholder="ADMIN KEY">
+  <button onclick="unlock()">UNLOCK</button>
+</div>
+
+<!-- ADMIN PANEL -->
+<div class="card hidden" id="adminPanel">
+  <h3>➕ ADD AUTO USER</h3>
+  <input id="uid" placeholder="USER UID">
+  <input id="days" type="number" placeholder="DAYS">
+  <button onclick="addUser()">ADD USER</button>
+</div>
+
+<!-- DASHBOARD -->
+<div class="card page" id="dashboard">
+  <h3>📊 AUTO USERS (LIVE)</h3>
+  <table id="dash"></table>
+</div>
+
+<!-- RESULTS -->
+<div class="card page hidden" id="results">
+  <h3>⚡ AUTO USER API RESULTS</h3>
+  <table id="res"></table>
+</div>
+
+</div>
+</div>
+
+<script>
+// background animation
+const c=document.getElementById("bg"),x=c.getContext("2d");
+c.width=innerWidth;c.height=innerHeight;
+let drops=Array(200).fill(0);
+setInterval(()=>{
+x.fillStyle="rgba(2,6,23,.15)";
+x.fillRect(0,0,c.width,c.height);
+x.fillStyle="#22c55e";
+drops.forEach((v,i)=>{
+x.fillText("01"[Math.random()*2|0],i*10,v*10);
+drops[i]=v*10>c.height?0:v+1;
+});
+},40);
+
+// auth
+function login(){
+ if(u.value==="2244" && p.value==="3344"){
+   loginBox.classList.add("hidden");
+   app.classList.remove("hidden");
+   fetchUsers(); // initial fetch
+ } else alert("ACCESS DENIED");
+}
+function unlock(){
+ if(adminKey.value==="22445566"){
+   adminPanel.classList.remove("hidden");
+ } else alert("WRONG ADMIN KEY");
+}
+
+// pages
+function page(id){
+ document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
+ document.getElementById(id).classList.remove("hidden");
+ sidebar.classList.remove("active");
+}
+
+// ============================
+// Backend URL
+const BACKEND_URL = "https://like-xwebsite-production.up.railway.app/users"; // Node.js server
+
+// fetch users from backend
+async function fetchUsers() {
+  try {
+    const res = await fetch(`${BACKEND_URL}/users`);
+    const data = await res.json();
+    dash.innerHTML = "<tr><th>UID</th><th>DAYS LEFT</th></tr>";
+    res.innerHTML = "<tr><th>UID</th><th>RESULT</th></tr>";
+    const now = Date.now();
+    data.forEach(u=>{
+      const left = Math.max(u.days - Math.floor((now - u.start)/86400000),0);
+      dash.innerHTML += `<tr><td>${u.uid}</td><td>${left}</td></tr>`;
+      res.innerHTML += `<tr><td>${u.uid}</td><td><pre>${u.result}</pre></td></tr>`;
+    });
+  } catch(e){ console.error(e); }
+}
+
+// auto refresh every 5 sec
+setInterval(fetchUsers,5000);
+
+// Add user to backend
+async function addUser() {
+  const uidVal = uid.value;
+  const daysVal = +days.value;
+  if(!uidVal || !daysVal) return alert("UID & Days required");
+
+  try{
+    await fetch(`${BACKEND_URL}/users`,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({uid:uidVal,days:daysVal})
+    });
+    fetchUsers();
+  } catch(e){ console.error(e); }
+}
+</script>
+</body>
+</html>
